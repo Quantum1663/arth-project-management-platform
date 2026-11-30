@@ -2,7 +2,13 @@ from fastapi import APIRouter, Query, status
 
 from app.core.deps import CurrentUser, DbSession
 from app.schemas.common import ApiResponse, Page, ok
-from app.schemas.project import MemberAdd, MemberOut, ProjectCreate, ProjectOut, ProjectUpdate
+from app.schemas.project import (
+    MemberAdd,
+    MemberOut,
+    ProjectCreate,
+    ProjectOut,
+    ProjectUpdate,
+)
 from app.services import project_service as svc
 
 router = APIRouter(prefix="/api/projects", tags=["Projects"])

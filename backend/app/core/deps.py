@@ -31,9 +31,9 @@ def get_token_payload(
     try:
         payload = decode_access_token(credentials.credentials)
     except jwt.ExpiredSignatureError:
-        raise UnauthorizedError("Token has expired")
+        raise UnauthorizedError("Token has expired") from None
     except jwt.PyJWTError:
-        raise UnauthorizedError("Invalid token")
+        raise UnauthorizedError("Invalid token") from None
 
     if db.get(RevokedToken, payload["jti"]) is not None:
         raise UnauthorizedError("Token has been revoked")
