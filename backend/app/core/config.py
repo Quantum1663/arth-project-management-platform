@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+psycopg://arth:arth@localhost:5432/arth_pm"
 
     # JWT settings
-    JWT_SECRET_KEY: str = "change-me-in-production"
+    JWT_SECRET_KEY: str = "dev-only-secret-key-change-me-in-production-0123456789"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
