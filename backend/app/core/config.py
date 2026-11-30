@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = "dev-only-secret-key-change-me-in-production-0123456789"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    # bcrypt cost factor: each +1 doubles hashing time. Tests use a low value for speed.
+    BCRYPT_ROUNDS: int = 12
 
     # Comma-separated list of frontend origins allowed to call the API
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"

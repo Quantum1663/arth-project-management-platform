@@ -10,3 +10,6 @@ ignore = ["UP042", "UP046"]  # keep (str, Enum) and Generic[T] for readability
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
