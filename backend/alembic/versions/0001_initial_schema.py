@@ -69,7 +69,7 @@ def upgrade() -> None:
     sa.Column('assignee_id', sa.Integer(), nullable=True),
     sa.Column('priority', sa.Enum('low', 'medium', 'high', name='task_priority', native_enum=False, create_constraint=True, length=20), nullable=False),
     sa.Column('status', sa.Enum('todo', 'in_progress', 'completed', name='task_status', native_enum=False, create_constraint=True, length=20), nullable=False),
-    sa.Column('due_date', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('due_date', sa.Date(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.ForeignKeyConstraint(['assignee_id'], ['users.id'], ondelete='SET NULL'),

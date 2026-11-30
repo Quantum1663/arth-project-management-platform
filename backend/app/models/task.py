@@ -1,7 +1,7 @@
 import enum
-from datetime import datetime
+from datetime import date
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, String, Text
+from sqlalchemy import Date, Enum, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, TimestampMixin
@@ -61,7 +61,7 @@ class Task(TimestampMixin, Base):
     status: Mapped[TaskStatus] = mapped_column(
         _enum_column(TaskStatus, "task_status"), default=TaskStatus.TODO, nullable=False
     )
-    due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    due_date: Mapped[date | None] = mapped_column(Date)
 
     project = relationship("Project", back_populates="tasks")
     creator = relationship("User", foreign_keys=[created_by], lazy="joined")

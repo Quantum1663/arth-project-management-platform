@@ -1,0 +1,76 @@
+# ---------------------------------------------------------------------------
+# Policy-Based Access Control (PBAC) configuration
+#
+# Each policy maps an ACTION (e.g. "task:delete") to a RULE.
+# A rule is one of:
+#   - a condition name            e.g.  is_project_owner
+#   - all_of: [rule, rule, ...]   every sub-rule must pass   (AND)
+#   - any_of: [rule, rule, ...]   at least one must pass     (OR)
+#   - not: rule                   the sub-rule must fail     (NOT)
+#
+# Conditions are small, named Python functions in conditions.py that look at
+# the user, the resource and the context — never at a "role".
+#
+# Changing who can do what = editing this file. No business code changes.
+# The file is validated at startup: an unknown condition name stops the app.
+# ---------------------------------------------------------------------------
+
+policies:
+
+  # ----- Projects -----------------------------------------------------------
+  project:view:
+    description: A user can only view projects of which they are a member.
+    rule: is_project_member
+
+  project:update:
+    description: Only the project owner may update project details.
+    rule: is_project_owner
+
+  project:delete:
+    description: Only the project owner may delete a project.
+    rule: is_project_owner
+
+  project:manage_members:
+    description: Only the project owner may add or remove project members.
+    rule: is_project_owner
+
+  # ----- Tasks --------------------------------------------------------------
+  task:view:
+    description: Only project members may view the project's tasks.
+    rule: is_project_member
+
+  task:create:
+    description: Only project members may create tasks.
+    rule: is_project_member
+
+  task:update:
+    description: A task may be updated by its creator or its assignee (who must still be a project member).
+    rule:
+      all_of:
+        - is_project_member
+        - any_of:
+            - is_task_creator
+            - is_task_assignee
+
+  task:delete:
+    description: A task may only be deleted if its status is Todo and the requester is the project owner.
+    rule:
+      all_of:
+        - task_status_is_todo
+        - is_project_owner
+
+  task:complete:
+    description: A task may only be marked Completed if it has an assignee and all required information is filled in.
+    rule:
+      all_of:
+        - task_has_assignee
+        - task_has_required_fields
+
+# Settings that conditions can read, so behaviour is configurable too.
+settings:
+  # Fields that must be filled in before a task can be marked Completed
+  task_required_fields_for_completion:
+    - title
+    - description
+    - due_date
+    - assignee_id
