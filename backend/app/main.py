@@ -4,9 +4,11 @@ Application entry point.
 This file only wires things together: logging, CORS, request logging,
 exception handlers and routers. No business logic lives here.
 """
+import asyncio
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,12 +16,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
+from app.jobs.scheduler import scheduler_loop
 from app.routers import activity, attachments, auth, dashboard, projects, realtime, tasks, users
 
 setup_logging()
 logger = logging.getLogger("app.request")
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Start the background job scheduler with the app, stop it on shutdown."""
+    job = asyncio.create_task(scheduler_loop()) if settings.JOBS_ENABLED else None
+    yield
+    if job:
+        job.cancel()
+        with suppress(asyncio.CancelledError):
+            await job
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.APP_NAME,
     version="1.0.0",
     description="Lightweight Jira/Trello-style project management API with policy-based access control.",

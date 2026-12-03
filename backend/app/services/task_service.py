@@ -172,7 +172,8 @@ def create_task(db: Session, user: User, project_id: int, data: TaskCreate) -> T
     return task
 
 
-def update_task(db: Session, user: User, task_id: int, data: TaskUpdate) -> Task:
+def update_task(db: Session, user: User, task_id: int, data: TaskUpdate) -> tuple[Task, set[str]]:
+    """Returns the task and the set of fields whose value actually changed."""
     task = get_task_or_404(db, task_id)
     authorize(user, "task:update", task, db)  # checked against the task as it is now
 
@@ -194,10 +195,13 @@ def update_task(db: Session, user: User, task_id: int, data: TaskUpdate) -> Task
             db.rollback()  # undo the in-memory changes
             raise
 
+    changed = {f for f in before if before[f] != getattr(task, f)}
+    if "due_date" in changed:
+        task.due_reminder_sent_at = None          # new deadline -> a new reminder is due
     _log_task_update(db, user, task, before)
     db.commit()
     db.refresh(task)
-    return task
+    return task, changed
 
 
 def delete_task(db: Session, user: User, task_id: int) -> tuple[int, str]:

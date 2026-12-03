@@ -10,6 +10,8 @@ Every test gets a fresh, empty database.
 import os
 
 os.environ.setdefault("BCRYPT_ROUNDS", "4")  # must be set before the app is imported
+os.environ.setdefault("JOBS_ENABLED", "false")  # tests call jobs directly
+os.environ.setdefault("SMTP_HOST", "")
 os.environ.setdefault("UPLOAD_DIR", __import__("tempfile").mkdtemp(prefix="arth-uploads-"))
 
 import pytest

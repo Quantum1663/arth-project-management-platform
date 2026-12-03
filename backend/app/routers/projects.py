@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Query, status
 
 from app.core.deps import CurrentUser, DbSession
+from app.notifications import service as notify
 from app.realtime.manager import event, manager
 from app.schemas.common import ApiResponse, Page, ok
 from app.schemas.project import (
@@ -70,6 +71,9 @@ def list_members(project_id: int, current_user: CurrentUser, db: DbSession):
 def add_member(project_id: int, data: MemberAdd, current_user: CurrentUser, db: DbSession,
                background: BackgroundTasks):
     member = svc.add_member(db, current_user, project_id, data)
+    project = svc.get_project_or_404(db, project_id)
+    background.add_task(notify.added_to_project, member["user"].email, member["user"].name, current_user.name,
+                        project_id, project.name)
     background.add_task(manager.broadcast, project_id, event(
         "member.added", project_id, current_user, f"added {member['user'].name}", user_id=member["user"].id))
     return ok(member, "Member added")

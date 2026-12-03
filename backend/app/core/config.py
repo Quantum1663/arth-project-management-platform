@@ -35,6 +35,19 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 5
     ALLOWED_UPLOAD_EXTENSIONS: str = "pdf,png,jpg,jpeg,gif,webp,txt,md,csv,doc,docx,xls,xlsx,ppt,pptx,zip"
 
+    # Email (leave SMTP_HOST empty to only log emails)
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_TLS: bool = False
+    EMAIL_FROM: str = "ARTH Projects <no-reply@arth.local>"
+    APP_URL: str = "http://localhost:3000"     # used for links inside emails
+
+    # Background jobs (due-date reminders, token cleanup)
+    JOBS_ENABLED: bool = True
+    JOB_INTERVAL_MINUTES: int = 60
+
     # Where the PBAC policy file lives (relative to the backend folder)
     POLICY_FILE: str = "app/authorization/policies.yaml"
 
