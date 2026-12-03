@@ -66,6 +66,24 @@ policies:
         - task_has_assignee
         - task_has_required_fields
 
+  # ----- Attachments ------------------------------------------------------
+  attachment:create:
+    description: Any project member may attach files to the project's tasks.
+    rule: is_project_member
+
+  attachment:view:
+    description: Only project members may list or download attachments.
+    rule: is_project_member
+
+  attachment:delete:
+    description: An attachment may be deleted by the person who uploaded it or by the project owner.
+    rule:
+      all_of:
+        - is_project_member
+        - any_of:
+            - is_attachment_uploader
+            - is_project_owner
+
 # Settings that conditions can read, so behaviour is configurable too.
 settings:
   # Fields that must be filled in before a task can be marked Completed

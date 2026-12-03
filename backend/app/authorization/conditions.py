@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Project, ProjectMember, Task, TaskStatus, User
+from app.models import Attachment, Project, ProjectMember, Task, TaskStatus, User
 
 
 @dataclass
@@ -46,6 +46,8 @@ def _project_id(resource) -> int:
         return resource.id
     if isinstance(resource, Task):
         return resource.project_id
+    if isinstance(resource, Attachment):
+        return resource.task.project_id
     raise TypeError(f"Unsupported resource type: {type(resource).__name__}")
 
 
@@ -102,3 +104,10 @@ def task_has_required_fields(user: User, task: Task, ctx: AuthContext) -> bool:
         if value is None or (isinstance(value, str) and not value.strip()):
             return False
     return True
+
+
+# ---- attachments -------------------------------------------------------------
+
+@condition
+def is_attachment_uploader(user: User, attachment: Attachment, ctx: AuthContext) -> bool:
+    return attachment.uploaded_by == user.id

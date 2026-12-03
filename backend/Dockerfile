@@ -14,7 +14,8 @@ RUN pip install -r requirements.txt
 COPY . .
 
 # Run as a non-root user
-RUN useradd --create-home appuser && chmod +x scripts/entrypoint.sh
+RUN useradd --create-home appuser && chmod +x scripts/entrypoint.sh \
+    && mkdir -p /app/uploads && chown appuser:appuser /app/uploads
 USER appuser
 
 EXPOSE 8000

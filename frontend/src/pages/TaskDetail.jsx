@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ActivityFeed from '../components/ActivityFeed'
+import Attachments from '../components/Attachments'
 import TaskForm, { toPayload, validateTask } from '../components/TaskForm'
 import { Avatar, ConfirmDialog, EmptyState, ErrorState, PageLoader, PriorityBadge, Spinner, StatusBadge } from '../components/ui'
 import { useToast } from '../context/ToastContext'
@@ -41,6 +42,7 @@ export default function TaskDetail() {
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [historyKey, setHistoryKey] = useState(0)
 
   useEffect(() => {
     if (task.data) setForm(toForm(task.data))
@@ -156,7 +158,9 @@ export default function TaskDetail() {
         </p>
       )}
 
-      <ActivityFeed taskId={t.id} refreshKey={t.updated_at} title="History" />
+      <Attachments taskId={t.id} canAttach={perms.can_attach} onChange={() => setHistoryKey((k) => k + 1)} />
+
+      <ActivityFeed taskId={t.id} refreshKey={`${t.updated_at}-${historyKey}`} title="History" />
 
       <ConfirmDialog open={confirmDelete} title="Delete task" busy={saving}
         message={`Delete "${t.title}"? This cannot be undone.`}

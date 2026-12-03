@@ -10,6 +10,7 @@ Every test gets a fresh, empty database.
 import os
 
 os.environ.setdefault("BCRYPT_ROUNDS", "4")  # must be set before the app is imported
+os.environ.setdefault("UPLOAD_DIR", __import__("tempfile").mkdtemp(prefix="arth-uploads-"))
 
 import pytest
 from fastapi.testclient import TestClient

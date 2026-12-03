@@ -54,6 +54,7 @@ def task_permissions(db: Session, user: User, task: Task) -> dict:
         "can_delete": can(user, "task:delete", task, db),
         # Completing is an update, so both policies must pass
         "can_complete": can_update and can(user, "task:complete", task, db),
+        "can_attach": can(user, "attachment:create", task, db),
     }
 
 
@@ -205,7 +206,10 @@ def delete_task(db: Session, user: User, task_id: int) -> tuple[int, str]:
     authorize(user, "task:delete", task, db)
     activity.record(db, user, "task.deleted", f'deleted task "{task.title}"',
                     entity_type="task", entity_id=task.id, project_id=task.project_id, task_id=task.id)
-    db.delete(task)
+    from app.services import attachment_service  # local import: avoids a circular import
+    files = attachment_service.stored_names_for(db, task_id=task.id)
+    db.delete(task)                               # attachment rows go via ON DELETE CASCADE
     db.commit()
+    attachment_service.remove_files(files)        # then the files on disk
     logger.info("User %s deleted task %s", user.id, task_id)
     return task.project_id, task.title

@@ -47,6 +47,16 @@ class PermissionDeniedError(AppError):
     code = "FORBIDDEN"
 
 
+class PayloadTooLargeError(AppError):
+    status_code = status.HTTP_413_CONTENT_TOO_LARGE
+    code = "PAYLOAD_TOO_LARGE"
+
+
+class UnsupportedMediaError(AppError):
+    status_code = status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+    code = "UNSUPPORTED_MEDIA_TYPE"
+
+
 class BusinessRuleError(AppError):
     """The request is well-formed but breaks a business rule."""
 

@@ -54,6 +54,7 @@ class TaskPermissions(BaseModel):
     can_update: bool
     can_delete: bool
     can_complete: bool
+    can_attach: bool
 
 
 class TaskOut(BaseModel):

@@ -30,8 +30,17 @@ class Settings(BaseSettings):
     # Comma-separated list of frontend origins allowed to call the API
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
 
+    # File attachments
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_MB: int = 5
+    ALLOWED_UPLOAD_EXTENSIONS: str = "pdf,png,jpg,jpeg,gif,webp,txt,md,csv,doc,docx,xls,xlsx,ppt,pptx,zip"
+
     # Where the PBAC policy file lives (relative to the backend folder)
     POLICY_FILE: str = "app/authorization/policies.yaml"
+
+    @property
+    def allowed_extensions(self) -> set[str]:
+        return {e.strip().lower() for e in self.ALLOWED_UPLOAD_EXTENSIONS.split(",") if e.strip()}
 
     @property
     def cors_origins_list(self) -> list[str]:

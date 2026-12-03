@@ -140,8 +140,11 @@ def delete_project(db: Session, user: User, project_id: int) -> None:
     activity.record(db, user, "project.deleted", f'deleted project "{project.name}"',
                     entity_type="project", entity_id=project.id, project_id=project.id)
     db.flush()
-    db.delete(project)  # members and tasks are removed by ON DELETE CASCADE
+    from app.services import attachment_service  # local import: avoids a circular import
+    files = attachment_service.stored_names_for(db, project_id=project.id)
+    db.delete(project)  # members, tasks and attachment rows are removed by ON DELETE CASCADE
     db.commit()
+    attachment_service.remove_files(files)
     logger.info("User %s deleted project %s", user.id, project_id)
 
 

@@ -84,7 +84,7 @@ def test_completion_requires_assignee_and_required_fields(client, project, membe
 def test_permissions_hint_in_response(client, project, owner, member, create_task):
     task = create_task(project, member)
     perms = client.get(f"/api/tasks/{task['id']}", headers=owner.headers).json()["data"]["permissions"]
-    assert perms == {"can_update": False, "can_delete": True, "can_complete": False}
+    assert perms == {"can_update": False, "can_delete": True, "can_complete": False, "can_attach": True}
 
 
 # ---- Policy: task visibility ----

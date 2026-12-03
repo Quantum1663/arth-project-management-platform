@@ -114,6 +114,20 @@ export const tasksApi = {
   remove: (id) => api.delete(`/tasks/${id}`),
 }
 
+export const attachmentsApi = {
+  list: (taskId) => api.get(`/tasks/${taskId}/attachments`),
+  upload: (taskId, file, onProgress) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post(`/tasks/${taskId}/attachments`, form, {
+      timeout: 120000,
+      onUploadProgress: (e) => onProgress?.(Math.round((e.loaded / (e.total || 1)) * 100)),
+    })
+  },
+  download: (id) => api.get(`/attachments/${id}/download`, { responseType: 'blob', timeout: 120000 }),
+  remove: (id) => api.delete(`/attachments/${id}`),
+}
+
 export const activityApi = {
   forProject: (projectId, pageSize = 10) => api.get(`/projects/${projectId}/activity`, { params: { page_size: pageSize } }),
   forTask: (taskId, pageSize = 10) => api.get(`/tasks/${taskId}/activity`, { params: { page_size: pageSize } }),
