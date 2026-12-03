@@ -20,4 +20,5 @@ USER appuser
 
 EXPOSE 8000
 ENTRYPOINT ["./scripts/entrypoint.sh"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Hosting platforms (e.g. Render) tell the app which port to use via $PORT
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=*"]

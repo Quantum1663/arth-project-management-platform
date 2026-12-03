@@ -7,6 +7,7 @@ hard-coded in the source.
 """
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -54,6 +55,16 @@ class Settings(BaseSettings):
 
     # Where the PBAC policy file lives (relative to the backend folder)
     POLICY_FILE: str = "app/authorization/policies.yaml"
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def use_psycopg_driver(cls, v: str) -> str:
+        # Hosting providers hand out "postgres://" or "postgresql://" URLs;
+        # SQLAlchemy needs the driver named explicitly.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @property
     def allowed_extensions(self) -> set[str]:

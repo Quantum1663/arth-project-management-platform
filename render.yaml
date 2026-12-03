@@ -1,0 +1,66 @@
+# Render Blueprint: one-click deployment of the whole stack on Render's free tier.
+# Render dashboard -> New -> Blueprint -> select this repo. It creates:
+#   arth-pm-sami-db     PostgreSQL
+#   arth-pm-sami-cache  Key Value (Redis-compatible), internal only
+#   arth-pm-sami-api    FastAPI backend (Docker, runs migrations on start)
+#   arth-pm-sami        React frontend (static site)
+
+services:
+  - type: web
+    runtime: docker
+    name: arth-pm-sami-api
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: arth-pm-sami-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: arth-pm-sami-cache
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true           # random secret, never committed
+      - key: CORS_ORIGINS
+        value: https://arth-pm-sami.onrender.com
+      - key: APP_URL
+        value: https://arth-pm-sami.onrender.com
+      - key: SMTP_HOST                # no mail server on the demo: emails are logged
+        value: ""
+
+  - type: web
+    runtime: static
+    name: arth-pm-sami
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://arth-pm-sami-api.onrender.com/api
+    routes:
+      # React Router: every path serves index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+  - type: keyvalue
+    name: arth-pm-sami-cache
+    plan: free
+    region: singapore
+    ipAllowList: []                   # only reachable by our own services
+
+databases:
+  - name: arth-pm-sami-db
+    plan: free
+    region: singapore
+    databaseName: arth_pm
+    user: arth
