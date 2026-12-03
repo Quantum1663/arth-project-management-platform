@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, BackgroundTasks, Query, status
 
 from app.core.deps import CurrentUser, DbSession
+from app.realtime.manager import event, manager
 from app.schemas.common import ApiResponse, Page, ok
 from app.schemas.project import (
     MemberAdd,
@@ -42,14 +43,19 @@ def get_project(project_id: int, current_user: CurrentUser, db: DbSession):
 
 
 @router.patch("/{project_id}", response_model=ApiResponse[ProjectOut])
-def update_project(project_id: int, data: ProjectUpdate, current_user: CurrentUser, db: DbSession):
+def update_project(project_id: int, data: ProjectUpdate, current_user: CurrentUser, db: DbSession,
+                   background: BackgroundTasks):
     project = svc.update_project(db, current_user, project_id, data)
+    background.add_task(manager.broadcast, project_id, event(
+        "project.updated", project_id, current_user, "updated the project details"))
     return ok(_one(db, current_user, project), "Project updated")
 
 
 @router.delete("/{project_id}", response_model=ApiResponse[None])
-def delete_project(project_id: int, current_user: CurrentUser, db: DbSession):
+def delete_project(project_id: int, current_user: CurrentUser, db: DbSession, background: BackgroundTasks):
     svc.delete_project(db, current_user, project_id)
+    background.add_task(manager.broadcast, project_id, event(
+        "project.deleted", project_id, current_user, "deleted this project"))
     return ok(None, "Project deleted")
 
 
@@ -61,11 +67,19 @@ def list_members(project_id: int, current_user: CurrentUser, db: DbSession):
 
 
 @router.post("/{project_id}/members", status_code=status.HTTP_201_CREATED, response_model=ApiResponse[MemberOut])
-def add_member(project_id: int, data: MemberAdd, current_user: CurrentUser, db: DbSession):
-    return ok(svc.add_member(db, current_user, project_id, data), "Member added")
+def add_member(project_id: int, data: MemberAdd, current_user: CurrentUser, db: DbSession,
+               background: BackgroundTasks):
+    member = svc.add_member(db, current_user, project_id, data)
+    background.add_task(manager.broadcast, project_id, event(
+        "member.added", project_id, current_user, f"added {member['user'].name}", user_id=member["user"].id))
+    return ok(member, "Member added")
 
 
 @router.delete("/{project_id}/members/{user_id}", response_model=ApiResponse[None])
-def remove_member(project_id: int, user_id: int, current_user: CurrentUser, db: DbSession):
+def remove_member(project_id: int, user_id: int, current_user: CurrentUser, db: DbSession,
+                  background: BackgroundTasks):
     svc.remove_member(db, current_user, project_id, user_id)
+    background.add_task(manager.kick_user, project_id, user_id)      # stop their live feed first
+    background.add_task(manager.broadcast, project_id, event(
+        "member.removed", project_id, current_user, "removed a member", user_id=user_id))
     return ok(None, "Member removed")

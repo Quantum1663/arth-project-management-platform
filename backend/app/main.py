@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
-from app.routers import activity, auth, dashboard, projects, tasks, users
+from app.routers import activity, auth, dashboard, projects, realtime, tasks, users
 
 setup_logging()
 logger = logging.getLogger("app.request")
@@ -57,6 +57,7 @@ app.include_router(projects.router)
 app.include_router(tasks.router)
 app.include_router(dashboard.router)
 app.include_router(activity.router)
+app.include_router(realtime.router)
 
 
 @app.get("/api/health", tags=["Health"])

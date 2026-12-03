@@ -9,6 +9,8 @@ import { ConfirmDialog, EmptyState, ErrorState, Modal, PageLoader, Pagination, S
 import { useToast } from '../context/ToastContext'
 import { useDebounce } from '../hooks/useDebounce'
 import { useFetch } from '../hooks/useFetch'
+import { useLiveProject } from '../hooks/useLiveProject'
+import { useAuth } from '../context/AuthContext'
 import { projectsApi, tasksApi } from '../services/api'
 import { getErrorMessage, getFieldErrors } from '../utils/errors'
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../utils/format'
@@ -52,6 +54,24 @@ export default function ProjectDetail() {
 
   const [activityKey, setActivityKey] = useState(0)
   const refreshAll = () => { project.reload(); tasks.reload(); setActivityKey((k) => k + 1) }
+
+  // ---- live updates from other people ----
+  const { user } = useAuth()
+  const liveStatus = useLiveProject(projectId, (e) => {
+    if (e.type === 'project.deleted') {
+      toast.error(`${e.actor.name} deleted this project`)
+      navigate('/projects')
+      return
+    }
+    if (e.type === 'member.removed' && e.user_id === user.id) {
+      toast.error('You were removed from this project')
+      navigate('/projects')
+      return
+    }
+    if (e.type.startsWith('member.')) members.reload()
+    refreshAll()
+    if (e.actor.id !== user.id) toast.success(`${e.actor.name} ${e.summary}`)   // don't echo my own actions
+  })
   const resetPage = (setter) => (e) => { setter(e.target.value); setPage(1) }
 
   if (project.loading) return <PageLoader />
@@ -134,8 +154,12 @@ export default function ProjectDetail() {
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold text-slate-900">{p.name}</h1>
             <p className="mt-1 max-w-2xl whitespace-pre-line text-sm text-slate-500">{p.description || 'No description'}</p>
-            <p className="mt-2 text-xs text-slate-400">
-              Owned by {p.owner.name} · {p.task_counts.total} tasks · {p.task_counts.completed} completed
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
+              <span
+                title={liveStatus === 'live' ? 'Live: changes by others appear instantly' : 'Reconnecting…'}
+                className={`inline-block h-2 w-2 rounded-full ${liveStatus === 'live' ? 'bg-emerald-500' : 'bg-slate-300'}`}
+              />
+              {liveStatus === 'live' ? 'Live · ' : ''}Owned by {p.owner.name} · {p.task_counts.total} tasks · {p.task_counts.completed} completed
             </p>
           </div>
           <div className="flex gap-2">

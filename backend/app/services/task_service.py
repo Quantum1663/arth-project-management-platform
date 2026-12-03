@@ -199,7 +199,7 @@ def update_task(db: Session, user: User, task_id: int, data: TaskUpdate) -> Task
     return task
 
 
-def delete_task(db: Session, user: User, task_id: int) -> None:
+def delete_task(db: Session, user: User, task_id: int) -> tuple[int, str]:
     task = get_task_or_404(db, task_id)
     authorize(user, "task:view", task, db)
     authorize(user, "task:delete", task, db)
@@ -208,3 +208,4 @@ def delete_task(db: Session, user: User, task_id: int) -> None:
     db.delete(task)
     db.commit()
     logger.info("User %s deleted task %s", user.id, task_id)
+    return task.project_id, task.title
