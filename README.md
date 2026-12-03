@@ -6,6 +6,15 @@ Users register, create projects, invite members, and manage tasks with search, f
 Every permission check goes through a **centralized Policy-Based Access Control (PBAC) engine** whose rules live in a YAML file.
 On top of the required features it implements **every bonus listed in the brief**: configurable PBAC, drag and drop, CI/CD, integration tests, refresh tokens, an activity timeline and audit log, WebSocket live updates, file attachments, email notifications, background jobs and Redis caching.
 
+## Live demo
+
+**App:** https://arth-pm-sami.onrender.com  
+**API health:** https://arth-pm-sami-api.onrender.com/api/health
+
+Deployed on Render's free tier from [`render.yaml`](render.yaml) (Docker backend, static frontend, managed PostgreSQL and Key Value/Redis). Register any email to try it.
+
+> **Note:** free instances sleep when idle, so the **first request can take about 50 seconds** while the backend wakes up. On the demo, emails are only logged (no SMTP server), and uploaded attachments are not kept across restarts (no persistent disk on the free tier).
+
 | Dashboard | Project: tasks, members, live activity |
 |---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Project](docs/screenshots/project-list.png) |
@@ -17,7 +26,7 @@ On top of the required features it implements **every bonus listed in the brief*
 ## Quick start
 
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/Quantum1663/arth-project-management-platform.git
 cd arth-project-management-platform
 docker compose up --build
 ```
