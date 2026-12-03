@@ -18,6 +18,7 @@ from app.core.security import (
 )
 from app.models import RefreshToken, RevokedToken, User
 from app.schemas.user import UserLogin, UserRegister
+from app.services import activity_service as activity
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,8 @@ def register(db: Session, data: UserRegister) -> User:
 
     user = User(name=data.name, email=data.email, password_hash=hash_password(data.password))
     db.add(user)
+    db.flush()
+    activity.record(db, user, "auth.registered", "created an account", entity_type="auth", entity_id=user.id)
     db.commit()
     db.refresh(user)
     logger.info("Registered user id=%s", user.id)
@@ -52,9 +55,14 @@ def login(db: Session, data: UserLogin) -> tuple[User, dict]:
     # Same message for "no such email" and "wrong password", so an attacker
     # cannot use the login form to discover which emails are registered.
     if user is None or not verify_password(data.password, user.password_hash):
+        # Audit failed attempts (useful for spotting password guessing)
+        activity.record(db, user, "auth.login_failed", f"failed sign-in attempt for {data.email}",
+                        entity_type="auth", details={"email": data.email})
+        db.commit()
         raise UnauthorizedError("Invalid email or password")
 
     tokens = _issue_tokens(db, user, family_id=uuid.uuid4().hex)  # a new login starts a new family
+    activity.record(db, user, "auth.login", "signed in", entity_type="auth", entity_id=user.id)
     db.commit()
     return user, tokens
 
@@ -84,6 +92,9 @@ def refresh(db: Session, refresh_token: str) -> tuple[User, dict]:
         # This token was already used or revoked. If it shows up again, a copy
         # may have been stolen, so kill every token in its family.
         _revoke_family(db, stored.family_id)
+        activity.record(db, db.get(User, stored.user_id), "auth.refresh_reuse_detected",
+                        "a reused refresh token was blocked and all sessions from that sign-in were ended",
+                        entity_type="auth", entity_id=stored.user_id)
         db.commit()
         logger.warning("Refresh token reuse detected for user=%s family=%s", stored.user_id, stored.family_id)
         raise UnauthorizedError("Refresh token has already been used, please log in again")
@@ -112,4 +123,6 @@ def logout(db: Session, token_payload: dict, refresh_token: str | None = None) -
                 _revoke_family(db, stored.family_id)
         except jwt.PyJWTError:
             pass  # an invalid refresh token is already useless
+    user = db.get(User, int(token_payload["sub"]))
+    activity.record(db, user, "auth.logout", "signed out", entity_type="auth", entity_id=user.id if user else None)
     db.commit()

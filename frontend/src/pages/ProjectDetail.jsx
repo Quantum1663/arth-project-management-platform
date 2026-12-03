@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ActivityFeed from '../components/ActivityFeed'
 import MembersPanel from '../components/MembersPanel'
 import ProjectFormModal from '../components/ProjectFormModal'
 import TaskForm, { emptyTask, toPayload, validateTask } from '../components/TaskForm'
@@ -49,7 +50,8 @@ export default function ProjectDetail() {
   const [deletingTask, setDeletingTask] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  const refreshAll = () => { project.reload(); tasks.reload() }
+  const [activityKey, setActivityKey] = useState(0)
+  const refreshAll = () => { project.reload(); tasks.reload(); setActivityKey((k) => k + 1) }
   const resetPage = (setter) => (e) => { setter(e.target.value); setPage(1) }
 
   if (project.loading) return <PageLoader />
@@ -197,9 +199,10 @@ export default function ProjectDetail() {
         </section>
 
         {/* Members */}
-        <aside>
+        <aside className="space-y-5">
           {members.loading ? <PageLoader /> : members.error ? <ErrorState message={members.error.message} onRetry={members.reload} />
             : <MembersPanel project={p} members={members.data} onChange={() => { members.reload(); refreshAll() }} />}
+          <ActivityFeed projectId={p.id} refreshKey={activityKey} />
         </aside>
       </div>
 

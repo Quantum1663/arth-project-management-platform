@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ActivityFeed from '../components/ActivityFeed'
 import TaskForm, { toPayload, validateTask } from '../components/TaskForm'
 import { Avatar, ConfirmDialog, EmptyState, ErrorState, PageLoader, PriorityBadge, Spinner, StatusBadge } from '../components/ui'
 import { useToast } from '../context/ToastContext'
@@ -154,6 +155,8 @@ export default function TaskDetail() {
           To mark this task Completed it needs an assignee, a description and a due date.
         </p>
       )}
+
+      <ActivityFeed taskId={t.id} refreshKey={t.updated_at} title="History" />
 
       <ConfirmDialog open={confirmDelete} title="Delete task" busy={saving}
         message={`Delete "${t.title}"? This cannot be undone.`}

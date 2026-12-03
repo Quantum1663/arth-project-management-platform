@@ -114,6 +114,12 @@ export const tasksApi = {
   remove: (id) => api.delete(`/tasks/${id}`),
 }
 
+export const activityApi = {
+  forProject: (projectId, pageSize = 10) => api.get(`/projects/${projectId}/activity`, { params: { page_size: pageSize } }),
+  forTask: (taskId, pageSize = 10) => api.get(`/tasks/${taskId}/activity`, { params: { page_size: pageSize } }),
+  mine: (pageSize = 20) => api.get('/activity/me', { params: { page_size: pageSize } }),
+}
+
 export const dashboardApi = {
   stats: () => api.get('/dashboard/stats'),
 }

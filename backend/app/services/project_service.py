@@ -15,6 +15,7 @@ from app.authorization.engine import authorize, can
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from app.models import Project, ProjectMember, Task, TaskStatus, User
 from app.schemas.project import MemberAdd, ProjectCreate, ProjectUpdate
+from app.services import activity_service as activity
 from app.services.pagination import paginate
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,8 @@ def create_project(db: Session, user: User, data: ProjectCreate) -> Project:
     db.flush()  # get project.id before commit
     # The owner is automatically a member, so membership checks stay uniform
     db.add(ProjectMember(project_id=project.id, user_id=user.id))
+    activity.record(db, user, "project.created", f'created project "{project.name}"',
+                    entity_type="project", entity_id=project.id, project_id=project.id)
     db.commit()
     db.refresh(project)
     logger.info("User %s created project %s", user.id, project.id)
@@ -117,8 +120,14 @@ def create_project(db: Session, user: User, data: ProjectCreate) -> Project:
 def update_project(db: Session, user: User, project_id: int, data: ProjectUpdate) -> Project:
     project = load_visible_project(db, user, project_id)
     authorize(user, "project:update", project, db)
+    changes = {}
     for field, value in data.model_dump(exclude_unset=True).items():
-        setattr(project, field, value)
+        if getattr(project, field) != value:
+            changes[field] = [getattr(project, field), value]
+            setattr(project, field, value)
+    if changes:
+        activity.record(db, user, "project.updated", f"updated the project's {' and '.join(changes)}",
+                        entity_type="project", entity_id=project.id, project_id=project.id, details=changes)
     db.commit()
     db.refresh(project)
     return project
@@ -127,6 +136,10 @@ def update_project(db: Session, user: User, project_id: int, data: ProjectUpdate
 def delete_project(db: Session, user: User, project_id: int) -> None:
     project = load_visible_project(db, user, project_id)
     authorize(user, "project:delete", project, db)
+    # Kept after deletion: project_id becomes NULL, the summary keeps the name
+    activity.record(db, user, "project.deleted", f'deleted project "{project.name}"',
+                    entity_type="project", entity_id=project.id, project_id=project.id)
+    db.flush()
     db.delete(project)  # members and tasks are removed by ON DELETE CASCADE
     db.commit()
     logger.info("User %s deleted project %s", user.id, project_id)
@@ -157,6 +170,8 @@ def add_member(db: Session, user: User, project_id: int, data: MemberAdd) -> dic
 
     member = ProjectMember(project_id=project.id, user_id=target.id)
     db.add(member)
+    activity.record(db, user, "member.added", f"added {target.name} to the project",
+                    entity_type="member", entity_id=target.id, project_id=project.id)
     db.commit()
     db.refresh(member)
     return {"user": target, "joined_at": member.joined_at, "is_owner": False}
@@ -175,10 +190,13 @@ def remove_member(db: Session, user: User, project_id: int, member_user_id: int)
         raise NotFoundError("This user is not a member of the project")
 
     # A non-member cannot keep tasks in this project, so unassign them
-    db.execute(
+    unassigned = db.execute(
         update(Task)
         .where(Task.project_id == project.id, Task.assignee_id == member_user_id)
         .values(assignee_id=None)
-    )
+    ).rowcount
+    activity.record(db, user, "member.removed", f"removed {member.user.name} from the project",
+                    entity_type="member", entity_id=member_user_id, project_id=project.id,
+                    details={"tasks_unassigned": unassigned})
     db.delete(member)
     db.commit()

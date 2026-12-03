@@ -15,6 +15,7 @@ from app.authorization.engine import authorize, can
 from app.core.exceptions import BusinessRuleError, NotFoundError, PermissionDeniedError
 from app.models import ProjectMember, Task, TaskPriority, TaskStatus, User
 from app.schemas.task import SortOrder, TaskCreate, TaskSortField, TaskUpdate
+from app.services import activity_service as activity
 from app.services.pagination import paginate
 from app.services.project_service import load_visible_project
 
@@ -107,6 +108,44 @@ def get_task(db: Session, user: User, task_id: int) -> Task:
     return task
 
 
+# ---- activity helpers ----------------------------------------------------------
+
+_LABELS = {"todo": "Todo", "in_progress": "In Progress", "completed": "Completed",
+           "low": "Low", "medium": "Medium", "high": "High"}
+
+
+def _readable(db: Session, field: str, value):
+    if value is None:
+        return "none"
+    if field == "assignee_id":
+        u = db.get(User, value)
+        return u.name if u else f"user {value}"
+    if hasattr(value, "value"):                  # enums
+        return _LABELS.get(value.value, value.value)
+    return str(value)
+
+
+def _log_task_update(db: Session, user: User, task: Task, before: dict) -> None:
+    """Record what actually changed, with old and new values."""
+    changed = {f: [before[f], getattr(task, f)] for f in before if before[f] != getattr(task, f)}
+    if not changed:
+        return
+    details = {f: [_readable(db, f, old), _readable(db, f, new)] for f, (old, new) in changed.items()}
+    if set(changed) == {"status"}:
+        action = "task.status_changed"
+        summary = f'moved "{task.title}" from {details["status"][0]} to {details["status"][1]}'
+    elif set(changed) == {"assignee_id"}:
+        action = "task.assigned"
+        summary = (f'unassigned "{task.title}"' if task.assignee_id is None
+                   else f'assigned "{task.title}" to {details["assignee_id"][1]}')
+    else:
+        action = "task.updated"
+        names = {"assignee_id": "assignee", "due_date": "due date"}
+        summary = f'updated "{task.title}": ' + ", ".join(names.get(f, f) for f in changed)
+    activity.record(db, user, action, summary, entity_type="task", entity_id=task.id,
+                    project_id=task.project_id, task_id=task.id, details=details)
+
+
 # ---- commands ----------------------------------------------------------------
 
 def create_task(db: Session, user: User, project_id: int, data: TaskCreate) -> Task:
@@ -123,6 +162,9 @@ def create_task(db: Session, user: User, project_id: int, data: TaskCreate) -> T
         authorize(user, "task:complete", task, db)
 
     db.add(task)
+    db.flush()                                   # get task.id for the log
+    activity.record(db, user, "task.created", f'created task "{task.title}"',
+                    entity_type="task", entity_id=task.id, project_id=project.id, task_id=task.id)
     db.commit()
     db.refresh(task)
     logger.info("User %s created task %s in project %s", user.id, task.id, project.id)
@@ -137,6 +179,7 @@ def update_task(db: Session, user: User, task_id: int, data: TaskUpdate) -> Task
     if "assignee_id" in changes:
         _ensure_assignee_is_member(db, task.project_id, changes["assignee_id"])
 
+    before = {field: getattr(task, field) for field in changes}
     for field, value in changes.items():
         setattr(task, field, value)
 
@@ -150,6 +193,7 @@ def update_task(db: Session, user: User, task_id: int, data: TaskUpdate) -> Task
             db.rollback()  # undo the in-memory changes
             raise
 
+    _log_task_update(db, user, task, before)
     db.commit()
     db.refresh(task)
     return task
@@ -159,6 +203,8 @@ def delete_task(db: Session, user: User, task_id: int) -> None:
     task = get_task_or_404(db, task_id)
     authorize(user, "task:view", task, db)
     authorize(user, "task:delete", task, db)
+    activity.record(db, user, "task.deleted", f'deleted task "{task.title}"',
+                    entity_type="task", entity_id=task.id, project_id=task.project_id, task_id=task.id)
     db.delete(task)
     db.commit()
     logger.info("User %s deleted task %s", user.id, task_id)
