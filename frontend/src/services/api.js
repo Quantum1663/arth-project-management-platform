@@ -1,24 +1,31 @@
 /**
  * One Axios instance for the whole app.
  *
- * - Request interceptor: attaches the JWT to every call.
- * - Response interceptor: unwraps the backend envelope ({ success, data })
- *   and, on 401, clears the session so the user is sent to the login page.
+ * - Request interceptor: attaches the access token to every call.
+ * - Response interceptor: unwraps the backend envelope ({ success, data }).
+ *   On a 401 it tries ONCE to get a new access token with the refresh token,
+ *   then replays the original request. If that fails, the user is logged out.
  */
 import axios from 'axios'
 
-const TOKEN_KEY = 'arth_token'
+const ACCESS_KEY = 'arth_token'
+const REFRESH_KEY = 'arth_refresh_token'
 
 export const tokenStorage = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  get: () => localStorage.getItem(ACCESS_KEY),
+  getRefresh: () => localStorage.getItem(REFRESH_KEY),
+  set: (access, refresh) => {
+    localStorage.setItem(ACCESS_KEY, access)
+    if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+  },
+  clear: () => {
+    localStorage.removeItem(ACCESS_KEY)
+    localStorage.removeItem(REFRESH_KEY)
+  },
 }
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
-  timeout: 15000,
-})
+const baseURL = import.meta.env.VITE_API_URL || '/api'
+const api = axios.create({ baseURL, timeout: 15000 })
 
 api.interceptors.request.use((config) => {
   const token = tokenStorage.get()
@@ -26,13 +33,48 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+// If several requests fail at the same moment, they all wait for ONE refresh call.
+let refreshPromise = null
+
+function refreshAccessToken() {
+  if (!refreshPromise) {
+    const refreshToken = tokenStorage.getRefresh()
+    refreshPromise = (refreshToken
+      ? axios.post(`${baseURL}/auth/refresh`, { refresh_token: refreshToken })
+      : Promise.reject(new Error('No refresh token')))
+      .then((res) => {
+        const { access_token, refresh_token } = res.data.data
+        tokenStorage.set(access_token, refresh_token)   // rotation: store the NEW refresh token
+        return access_token
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  return refreshPromise
+}
+
+function forceLogout() {
+  tokenStorage.clear()
+  window.dispatchEvent(new Event('auth:logout'))
+}
+
 api.interceptors.response.use(
   (response) => response.data, // { success, message, data }
-  (error) => {
-    const isLoginCall = error.config?.url?.includes('/auth/login')
-    if (error.response?.status === 401 && !isLoginCall) {
-      tokenStorage.clear()
-      window.dispatchEvent(new Event('auth:logout'))
+  async (error) => {
+    const original = error.config
+    const url = original?.url || ''
+    const isAuthCall = /\/auth\/(login|refresh|register)/.test(url)
+
+    if (error.response?.status === 401 && !isAuthCall && !original._retried) {
+      original._retried = true                         // never loop
+      try {
+        const newToken = await refreshAccessToken()
+        original.headers.Authorization = `Bearer ${newToken}`
+        return api(original)                           // replay the request
+      } catch {
+        forceLogout()
+      }
     }
     return Promise.reject(error)
   },
@@ -45,7 +87,7 @@ export default api
 export const authApi = {
   register: (body) => api.post('/auth/register', body),
   login: (body) => api.post('/auth/login', body),
-  logout: () => api.post('/auth/logout'),
+  logout: () => api.post('/auth/logout', { refresh_token: tokenStorage.getRefresh() }),
   me: () => api.get('/auth/me'),
 }
 

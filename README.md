@@ -213,7 +213,8 @@ Full interactive documentation is at **`/docs`** (Swagger). The OpenAPI spec is 
 | `DATABASE_URL` | `postgresql+psycopg://arth:arth@localhost:5432/arth_pm` | Database connection |
 | `JWT_SECRET_KEY` | dev-only value | **Set a long random value in production** |
 | `JWT_ALGORITHM` | `HS256` | Token signing algorithm |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Token lifetime |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | Access token lifetime |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Refresh token lifetime |
 | `BCRYPT_ROUNDS` | `12` | Password hashing cost |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Allowed browser origins |
 | `LOG_LEVEL` | `INFO` | Logging verbosity |

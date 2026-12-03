@@ -3,7 +3,7 @@ from fastapi import APIRouter, status
 
 from app.core.deps import CurrentUser, DbSession, TokenPayload
 from app.schemas.common import ApiResponse, ok
-from app.schemas.user import TokenOut, UserLogin, UserOut, UserRegister
+from app.schemas.user import LogoutIn, RefreshIn, TokenOut, UserLogin, UserOut, UserRegister
 from app.services import auth_service
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
@@ -17,16 +17,20 @@ def register(data: UserRegister, db: DbSession):
 
 @router.post("/login", response_model=ApiResponse[TokenOut])
 def login(data: UserLogin, db: DbSession):
-    user, token, expires_at = auth_service.login(db, data)
-    return ok(
-        TokenOut(access_token=token, expires_at=expires_at, user=UserOut.model_validate(user)),
-        "Login successful",
-    )
+    user, tokens = auth_service.login(db, data)
+    return ok(TokenOut(**tokens, user=UserOut.model_validate(user)), "Login successful")
+
+
+@router.post("/refresh", response_model=ApiResponse[TokenOut])
+def refresh(data: RefreshIn, db: DbSession):
+    """Exchange a refresh token for a new token pair. The old refresh token stops working."""
+    user, tokens = auth_service.refresh(db, data.refresh_token)
+    return ok(TokenOut(**tokens, user=UserOut.model_validate(user)), "Token refreshed")
 
 
 @router.post("/logout", response_model=ApiResponse[None])
-def logout(payload: TokenPayload, db: DbSession):
-    auth_service.logout(db, payload)
+def logout(payload: TokenPayload, db: DbSession, data: LogoutIn | None = None):
+    auth_service.logout(db, payload, data.refresh_token if data else None)
     return ok(None, "Logged out")
 
 

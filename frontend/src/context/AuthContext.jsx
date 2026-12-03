@@ -1,8 +1,9 @@
 /**
  * Holds the logged-in user for the whole app.
  *
- * On page load we check the stored token by calling /auth/me. If it's
- * expired or revoked the API returns 401 and we treat the user as logged out.
+ * On page load we check the stored token by calling /auth/me. If the access
+ * token has expired, the API layer refreshes it automatically; only if that
+ * also fails is the user treated as logged out.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { authApi, tokenStorage } from '../services/api'
@@ -30,7 +31,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const res = await authApi.login({ email, password })
-    tokenStorage.set(res.data.access_token)
+    tokenStorage.set(res.data.access_token, res.data.refresh_token)
     setUser(res.data.user)
     return res.data.user
   }, [])

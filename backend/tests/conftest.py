@@ -76,6 +76,7 @@ class UserHandle:
         self.id = r.json()["data"]["id"]
         r = client.post("/api/auth/login", json={"email": self.email, "password": "Passw0rd!"})
         self.token = r.json()["data"]["access_token"]
+        self.refresh_token = r.json()["data"]["refresh_token"]
         self.headers = {"Authorization": f"Bearer {self.token}"}
 
 
