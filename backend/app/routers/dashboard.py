@@ -1,8 +1,10 @@
 from datetime import date
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
+from app.core.cache import cache, dashboard_key
+from app.core.config import settings
 from app.core.deps import CurrentUser, DbSession
 from app.models import TaskPriority, TaskStatus
 from app.schemas.common import ApiResponse, ok
@@ -37,5 +39,13 @@ class DashboardStats(BaseModel):
 
 
 @router.get("/stats", response_model=ApiResponse[DashboardStats])
-def stats(current_user: CurrentUser, db: DbSession):
-    return ok(dashboard_service.get_stats(db, current_user))
+def stats(current_user: CurrentUser, db: DbSession, response: Response):
+    key = dashboard_key(current_user.id)
+    data = cache.get_json(key)
+    if data is None:
+        data = dashboard_service.get_stats(db, current_user)
+        cache.set_json(key, data, ttl=settings.DASHBOARD_CACHE_SECONDS)
+        response.headers["X-Cache"] = "MISS"
+    else:
+        response.headers["X-Cache"] = "HIT"     # visible in the browser's network tab
+    return ok(data)

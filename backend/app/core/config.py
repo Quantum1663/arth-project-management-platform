@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     EMAIL_FROM: str = "ARTH Projects <no-reply@arth.local>"
     APP_URL: str = "http://localhost:3000"     # used for links inside emails
 
+    # Redis cache (leave empty to run without a cache)
+    REDIS_URL: str = ""
+    DASHBOARD_CACHE_SECONDS: int = 300
+
     # Background jobs (due-date reminders, token cleanup)
     JOBS_ENABLED: bool = True
     JOB_INTERVAL_MINUTES: int = 60

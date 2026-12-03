@@ -38,11 +38,14 @@ services:
       SMTP_TLS: ${SMTP_TLS:-false}
       APP_URL: ${APP_URL:-http://localhost:3000}
       JOB_INTERVAL_MINUTES: ${JOB_INTERVAL_MINUTES:-60}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
     volumes:
       - uploads:/app/uploads          # attachments survive container restarts
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "8000:8000"
@@ -51,6 +54,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  redis:
+    # Cache for dashboard statistics (the app still works if Redis is down)
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   mailpit:
     # Development mail server: catches every email the app sends

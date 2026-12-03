@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.authorization.engine import authorize
+from app.core.cache import mark_project_changed
 from app.models import ActivityLog, User
 from app.services.pagination import paginate
 
@@ -38,6 +39,10 @@ def record(
         task_id=task_id,
         details=details,
     ))
+    # Every change in the app passes through here, so this is the single place
+    # that tells the cache which members' dashboards are now out of date.
+    if project_id is not None:
+        mark_project_changed(db, project_id, actor.id if actor else None)
 
 
 def list_for_project(db: Session, user: User, project_id: int, page: int, page_size: int) -> dict:
