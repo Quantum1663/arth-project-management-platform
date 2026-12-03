@@ -9,6 +9,7 @@ ignore = ["UP042", "UP046"]  # keep (str, Enum) and Generic[T] for readability
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: end-to-end workflow tests across all layers"]
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff.lint.isort]
