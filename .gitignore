@@ -22,3 +22,6 @@ dist/
 
 # Uploaded attachments
 backend/uploads/
+
+# Redis snapshots
+dump.rdb
