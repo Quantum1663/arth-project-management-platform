@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ARTH Project Management API",
+    "title": "Project Hub API",
     "description": "Lightweight Jira/Trello-style project management API with policy-based access control.",
     "version": "1.0.0"
   },

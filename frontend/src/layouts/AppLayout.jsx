@@ -19,8 +19,8 @@ export default function AppLayout() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <NavLink to="/" className="flex items-center gap-2 font-semibold text-slate-900">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-sm text-white">A</span>
-            <span className="hidden sm:inline">ARTH Projects</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-sm text-white">P</span>
+            <span className="hidden sm:inline">Project Hub</span>
           </NavLink>
           <nav className="flex gap-1">
             <NavLink to="/" end className={navClass}>Dashboard</NavLink>

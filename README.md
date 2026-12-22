@@ -1,4 +1,4 @@
-# Project Management Platform
+# Project Hub
 
 [![CI](https://github.com/Quantum1663/arth-project-management-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Quantum1663/arth-project-management-platform/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -8,7 +8,7 @@
 ![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-A full-stack, Jira/Trello-style project management app for small teams, designed and built end to end by [SAMI (@Quantum1663)](https://github.com/Quantum1663).
+**Project Hub** is a full-stack, Jira/Trello-style project management platform for small teams, designed and built end to end by [SAMI (@Quantum1663)](https://github.com/Quantum1663).
 
 Teams create projects, invite members, and manage tasks with search, filters, pagination and a drag-and-drop Kanban board, with every change showing up live for everyone on the project.
 Under the hood, every permission check goes through a **Policy-Based Access Control (PBAC) engine** whose rules live in one YAML file, and the app ships with refresh-token rotation, an audit log, WebSocket live updates, file attachments, email notifications, background jobs, Redis caching, **74 automated tests** and a full CI pipeline.
@@ -27,18 +27,11 @@ Under the hood, every permission check goes through a **Policy-Based Access Cont
 
 Deployed on Render's free tier from [`render.yaml`](render.yaml) (Docker backend, static frontend, managed PostgreSQL and Key Value/Redis). Register any email to try it.
 
-> **Heads up:** the demo runs on Render's free tier, which puts idle instances to sleep, so the **first request can take about 50 seconds** while the backend wakes up. If you just want a quick look, the demo GIF below shows the main flow in under a minute. On the demo, emails are only logged (no SMTP server), and uploaded attachments are not kept across restarts (no persistent disk on the free tier).
+> **Heads up:** the demo runs on Render's free tier, which puts idle instances to sleep, so the **first request can take about 50 seconds** while the backend wakes up. If you just want a quick look, the demo GIF below shows the main flow in 20 seconds. On the demo, emails are only logged (no SMTP server), and uploaded attachments are not kept across restarts (no persistent disk on the free tier).
 
 ### Demo GIF
 
-<!--
-  TODO: record a 30 to 60 second GIF and save it as docs/demo.gif, then replace this
-  comment and the line below with:
-  ![Demo: create a project, add a member, drag a task across the board and watch it update live](docs/demo.gif)
-  Suggested flow: register, create a project, add a second user, create a task,
-  drag it across the board in one window and watch it move in the other.
--->
-_A short demo GIF is coming soon. Until then, the screenshots below show the main screens._
+![Demo: sign in, browse projects, drag a task across the board, and watch a teammate's change appear live](docs/demo.gif)
 
 ### Screenshots
 
@@ -320,7 +313,7 @@ Full interactive documentation is at **`/docs`** (Swagger). The OpenAPI spec is 
 | `DASHBOARD_CACHE_SECONDS` | `300` | Cache safety-net expiry |
 | `SMTP_HOST` / `SMTP_PORT` | empty (Compose: `mailpit` / `1025`) | Mail server; empty = emails are only logged |
 | `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_TLS` | empty / empty / `false` | Mail server credentials |
-| `EMAIL_FROM` / `APP_URL` | `ARTH Projects <no-reply@arth.local>` / `http://localhost:3000` | Sender address / base URL for links in emails |
+| `EMAIL_FROM` / `APP_URL` | `Project Hub <no-reply@projecthub.local>` / `http://localhost:3000` | Sender address / base URL for links in emails |
 | `JOBS_ENABLED` / `JOB_INTERVAL_MINUTES` | `true` / `60` | Scheduled jobs on/off and frequency |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `arth` / `arth` / `arth_pm` | Used by Docker Compose |
 | `VITE_API_URL` (frontend) | `/api` | API base URL |
