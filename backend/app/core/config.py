@@ -14,7 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    APP_NAME: str = "ARTH Project Management API"
+    APP_NAME: str = "Project Hub API"
     ENVIRONMENT: str = "development"  # development | test | production
     LOG_LEVEL: str = "INFO"
 
@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_TLS: bool = False
-    EMAIL_FROM: str = "ARTH Projects <no-reply@arth.local>"
+    EMAIL_FROM: str = "Project Hub <no-reply@projecthub.local>"
     APP_URL: str = "http://localhost:3000"     # used for links inside emails
 
     # Redis cache (leave empty to run without a cache)

@@ -1,10 +1,24 @@
-# ARTH Project Management Platform
+# Project Hub
 
-A lightweight Jira/Trello-style project management app built for the ARTH Full Stack Engineer assignment.
+[![CI](https://github.com/Quantum1663/arth-project-management-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Quantum1663/arth-project-management-platform/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-Users register, create projects, invite members, and manage tasks with search, filters, pagination and a drag-and-drop board.
-Every permission check goes through a **centralized Policy-Based Access Control (PBAC) engine** whose rules live in a YAML file.
-On top of the required features it implements **every bonus listed in the brief**: configurable PBAC, drag and drop, CI/CD, integration tests, refresh tokens, an activity timeline and audit log, WebSocket live updates, file attachments, email notifications, background jobs and Redis caching.
+**Project Hub** is a full-stack, Jira/Trello-style project management platform for small teams, designed and built end to end by [SAMI (@Quantum1663)](https://github.com/Quantum1663).
+
+Teams create projects, invite members, and manage tasks with search, filters, pagination and a drag-and-drop Kanban board, with every change showing up live for everyone on the project.
+Under the hood, every permission check goes through a **Policy-Based Access Control (PBAC) engine** whose rules live in one YAML file, and the app ships with refresh-token rotation, an audit log, WebSocket live updates, file attachments, email notifications, background jobs, Redis caching, **74 automated tests** and a full CI pipeline.
+
+### Highlights
+
+- **Policy engine, not `if` statements**: access rules are composable YAML (`all_of` / `any_of` / `not`), validated at startup and deny-by-default. Adding a new resource type took one new condition and zero engine changes.
+- **Real-time collaboration**: authenticated WebSockets push changes to every open page, and a member who is removed is disconnected instantly.
+- **Production-minded auth**: short-lived JWTs, rotating refresh tokens with reuse detection, and server-side revocation on logout.
+- **Tested and shipped**: unit, API and integration tests run against PostgreSQL and Redis in GitHub Actions, and the app is deployed on Render from a single `render.yaml`.
 
 ## Live demo
 
@@ -13,7 +27,13 @@ On top of the required features it implements **every bonus listed in the brief*
 
 Deployed on Render's free tier from [`render.yaml`](render.yaml) (Docker backend, static frontend, managed PostgreSQL and Key Value/Redis). Register any email to try it.
 
-> **Note:** free instances sleep when idle, so the **first request can take about 50 seconds** while the backend wakes up. On the demo, emails are only logged (no SMTP server), and uploaded attachments are not kept across restarts (no persistent disk on the free tier).
+> **Heads up:** the demo runs on Render's free tier, which puts idle instances to sleep, so the **first request can take about 50 seconds** while the backend wakes up. If you just want a quick look, the demo GIF below shows the main flow in 20 seconds. On the demo, emails are only logged (no SMTP server), and uploaded attachments are not kept across restarts (no persistent disk on the free tier).
+
+### Demo GIF
+
+![Demo: sign in, browse projects, drag a task across the board, and watch a teammate's change appear live](docs/demo.gif)
+
+### Screenshots
 
 | Dashboard | Project: tasks, members, live activity |
 |---|---|
@@ -47,12 +67,12 @@ To try the permission rules and live updates, register two accounts in two brows
 
 ## Features
 
-### Required
+### Core
 
 - **Authentication**: register, login, logout, JWT-protected APIs, bcrypt password hashing, token validation and revocation.
 - **Projects**: create, list (search and pagination), view, update and delete; add and remove members by email.
 - **Tasks**: create, view, update and delete. Search title and description, filter by status, priority or assignee, sort and paginate. Fields: title, description, assignee, priority, status, due date, creator and timestamps.
-- **PBAC**: all 7 required policies, defined in `backend/app/authorization/policies.yaml`.
+- **Access control**: 12 composable policies covering projects, tasks and attachments, defined in `backend/app/authorization/policies.yaml`.
 - **Dashboard**:
   - Projects: total, active and owned.
   - Tasks: total, completed, pending, in progress and overdue.
@@ -60,9 +80,9 @@ To try the permission rules and live updates, register two accounts in two brows
 - **UX**: responsive layout, client and server validation, loading spinners, empty states, error states with retry, toast feedback, and an inline status dropdown.
 - **Engineering**: layered architecture, centralized exception handling, the same response shape everywhere, request logging, configuration from environment variables, Alembic migrations, Docker Compose and **74 automated tests**.
 
-### Bonus (all implemented)
+### Advanced
 
-| Bonus | What it does | Where |
+| Feature | What it does | Where |
 |---|---|---|
 | **Configurable PBAC engine** | Rules are YAML (`all_of` / `any_of` / `not`), validated at startup, deny by default | `app/authorization/` |
 | **Drag-and-drop status** | Kanban board; moving a card changes its status, and the move is undone if a policy refuses it | `components/TaskViews.jsx` |
@@ -160,15 +180,15 @@ Services call `authorize()` once per action; they never contain `if user.id == p
 | `project:view` | `is_project_member` | Users only see projects they are members of |
 | `project:update` | `is_project_owner` | Only the owner updates |
 | `project:delete` | `is_project_owner` | Only the owner deletes |
-| `project:manage_members` | `is_project_owner` | *(assumption)* only the owner adds/removes members |
-| `task:view` | `is_project_member` | *(assumption)* tasks inherit project visibility |
+| `project:manage_members` | `is_project_owner` | only the owner adds/removes members |
+| `task:view` | `is_project_member` | tasks inherit project visibility |
 | `task:create` | `is_project_member` | Only members create tasks |
 | `task:update` | `all_of: [is_project_member, any_of: [is_task_creator, is_task_assignee]]` | Creator **or** assignee |
 | `task:delete` | `all_of: [task_status_is_todo, is_project_owner]` | Todo **and** project owner |
 | `task:complete` | `all_of: [task_has_assignee, task_has_required_fields]` | Has assignee **and** required info |
-| `attachment:create` | `is_project_member` | *(bonus)* members attach files |
-| `attachment:view` | `is_project_member` | *(bonus)* members list/download files |
-| `attachment:delete` | `all_of: [is_project_member, any_of: [is_attachment_uploader, is_project_owner]]` | *(bonus)* uploader or owner |
+| `attachment:create` | `is_project_member` | members attach files |
+| `attachment:view` | `is_project_member` | members list/download files |
+| `attachment:delete` | `all_of: [is_project_member, any_of: [is_attachment_uploader, is_project_owner]]` | uploader or owner |
 
 Rules compose with `all_of` (AND), `any_of` (OR) and `not`. Conditions are small named functions in `conditions.py`. The fields required for completion are themselves configurable (`settings.task_required_fields_for_completion`). Adding the three attachment policies needed one new condition and **zero changes to the engine**.
 
@@ -293,7 +313,7 @@ Full interactive documentation is at **`/docs`** (Swagger). The OpenAPI spec is 
 | `DASHBOARD_CACHE_SECONDS` | `300` | Cache safety-net expiry |
 | `SMTP_HOST` / `SMTP_PORT` | empty (Compose: `mailpit` / `1025`) | Mail server; empty = emails are only logged |
 | `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_TLS` | empty / empty / `false` | Mail server credentials |
-| `EMAIL_FROM` / `APP_URL` | `ARTH Projects <no-reply@arth.local>` / `http://localhost:3000` | Sender address / base URL for links in emails |
+| `EMAIL_FROM` / `APP_URL` | `Project Hub <no-reply@projecthub.local>` / `http://localhost:3000` | Sender address / base URL for links in emails |
 | `JOBS_ENABLED` / `JOB_INTERVAL_MINUTES` | `true` / `60` | Scheduled jobs on/off and frequency |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `arth` / `arth` / `arth_pm` | Used by Docker Compose |
 | `VITE_API_URL` (frontend) | `/api` | API base URL |
@@ -334,7 +354,7 @@ TEST_DATABASE_URL=postgresql+psycopg://arth:arth@localhost:5432/arth_test pytest
 
 **74 tests**:
 - **Unit tests** of the PBAC engine: operators, deny by default, startup validation.
-- **API tests**: every required and bonus policy, auth and refresh-token rotation and reuse, validation, search, filters, pagination, dashboard, activity log, attachments (size, type and path-traversal checks), WebSockets (auth, live events, kicking removed members), notification emails, the scheduled jobs, and cache invalidation.
+- **API tests**: every policy, auth and refresh-token rotation and reuse, validation, search, filters, pagination, dashboard, activity log, attachments (size, type and path-traversal checks), WebSockets (auth, live events, kicking removed members), notification emails, the scheduled jobs, and cache invalidation.
 - **Integration test**: a full multi-user journey through every layer.
 
 Some tests use real infrastructure: one delivers a real email through an SMTP server (`aiosmtpd`), and one runs against a real Redis server when available. CI runs the whole suite against PostgreSQL and Redis.
@@ -348,7 +368,7 @@ Some tests use real infrastructure: one delivers a real email through an SMTP se
 
 ---
 
-## Assumptions
+## Design decisions
 
 - Any registered user can create projects. The creator becomes the **owner** and is stored as a member.
 - Only the owner can add or remove members, and members are added by the email they registered with (no invite flow).
@@ -383,6 +403,10 @@ Some tests use real infrastructure: one delivers a real email through an SMTP se
 | **Per-task `permissions` in responses** | UI shows exactly the allowed actions | A few extra lookups per task in a page (bounded by page size) |
 | **Nginx proxies `/api` and WebSockets** | One origin for the browser, so no CORS issues in Docker | Nginx config to maintain (upload size, upgrade headers) |
 
-## Possible improvements
+## Roadmap
 
 httpOnly-cookie authentication, Redis pub/sub for WebSockets across several instances, Celery workers for jobs, S3 storage for attachments with virus scanning, per-user notification preferences, rate limiting on login, and a per-request cache for membership lookups in the policy engine.
+
+## Author
+
+Designed and built by **SAMI** ([@Quantum1663](https://github.com/Quantum1663)). Questions, feedback and ideas are welcome: open an issue or reach out on GitHub.

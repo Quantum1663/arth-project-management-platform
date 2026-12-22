@@ -13,7 +13,7 @@ from app.notifications.email import send_email
 
 def _html(heading: str, body: str, link: str, link_text: str) -> str:
     return f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#0f172a">
-  <h2 style="color:#4f46e5;margin-bottom:4px">ARTH Projects</h2>
+  <h2 style="color:#4f46e5;margin-bottom:4px">Project Hub</h2>
   <h3 style="margin-top:16px">{escape(heading)}</h3>
   <p style="line-height:1.5">{body}</p>
   <p><a href="{link}" style="background:#4f46e5;color:#fff;padding:10px 16px;border-radius:8px;
